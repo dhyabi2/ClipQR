@@ -73,6 +73,36 @@ def test_bitcoin_solo_copia():
     assert r.warnings and "revertir" in r.warnings[0]
 
 
+NANO = "nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr"
+
+
+def test_nano_es_un_pago_y_no_un_texto():
+    r = analyze(NANO)
+    assert r.kind == "payment" and r.title == "Cripto · Nano"
+    assert r.headline == ("Dirección", NANO[5:]) and dict(r.items)["Red"] == "Nano"
+    assert [a[1] for a in r.actions] == ["copy"] and r.actions[0][2] == NANO[5:]
+
+
+@pytest.mark.parametrize("raw, shown", [
+    ("1000000000000000000000000000000", "1"),  # 10^30 raw = 1 XNO
+    ("1500000000000000000000000000000", "1.5"),
+    ("1", "0.000000000000000000000000000001"),
+    ("123000000000000000000000000000000", "123"),
+    ("0", "0"),
+    ("1.5", "1.5"),  # no es un entero en raw: se muestra tal cual
+    ("1e30", "1e30"),
+])
+def test_nano_importe_en_raw(raw, shown):
+    r = analyze(f"{NANO}?amount={raw}")
+    assert r.headline == ("Importe", f"{shown} Nano") and dict(r.items)["Importe"] == f"{shown} Nano"
+
+
+def test_nano_sin_importe_y_otras_monedas_igual():
+    assert "Importe" not in dict(analyze(NANO + "?label=Tienda").items)
+    assert analyze("monero:4Abc?amount=1000000").headline == ("Importe", "1000000 Monero")
+    assert analyze("lightning:lnbc1u1abc").title == "Cripto · Lightning"
+
+
 def test_enlace_normal_sigue_igual():
     r = analyze("https://example.com/2024/01/20240101/nota")
     assert r.kind == "link" and r.title == "Enlace"

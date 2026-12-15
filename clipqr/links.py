@@ -17,7 +17,9 @@ SOCIAL = {
 NOT_PROFILE = {"p", "reel", "reels", "explore", "share", "sharer", "watch", "status", "home", "login", "intent",
                "search", "hashtag", "stories", "groups", "events", "pages", "settings", "tv", "shorts", "embed"}
 CRYPTO = {"bitcoin": "Bitcoin", "ethereum": "Ethereum", "litecoin": "Litecoin", "bitcoincash": "Bitcoin Cash",
-          "dogecoin": "Dogecoin", "monero": "Monero", "solana": "Solana", "tron": "Tron", "lightning": "Lightning"}
+          "dogecoin": "Dogecoin", "monero": "Monero", "solana": "Solana", "tron": "Tron", "lightning": "Lightning",
+          "nano": "Nano"}
+NANO_RAW = 30  # nano: el importe va en raw y 1 XNO = 10^30 raw
 CRYPTO_WARNING = N_("Los pagos con criptomonedas no se pueden revertir: comprueba la dirección completa "
                   "antes de pagar")
 
@@ -182,6 +184,8 @@ def crypto(text, scheme):
     coin = CRYPTO[scheme]
     if not address:
         return None
+    if scheme == "nano" and q.get("amount"):
+        q["amount"] = nano_amount(q["amount"])
     items = [(_("Dirección"), address), (_("Red"), coin)]
     for key, label in (("label", N_("Destinatario")), ("message", N_("Mensaje")), ("amount", N_("Importe"))):
         if q.get(key):
@@ -189,3 +193,11 @@ def crypto(text, scheme):
     headline = (_("Importe"), f"{q['amount']} {coin}") if q.get("amount") else (_("Dirección"), address)
     return Result("payment", _("Cripto · {moneda}", moneda=coin), items, [(_("Copiar dirección"), "copy", address)],
                   [_(CRYPTO_WARNING)], headline, q.get("label"))
+
+
+def nano_amount(raw):
+    """Importe de nano: raw → XNO con aritmética entera (sin float ni redondeo); si no es un entero, tal cual."""
+    if not re.fullmatch(r"[0-9]+", raw):
+        return raw
+    whole, frac = divmod(int(raw), 10 ** NANO_RAW)
+    return f"{whole}.{frac:0{NANO_RAW}d}".rstrip("0") if frac else str(whole)
