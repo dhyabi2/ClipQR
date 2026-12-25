@@ -73,7 +73,7 @@ def test_bitcoin_solo_copia():
     assert r.warnings and "revertir" in r.warnings[0]
 
 
-NANO = "nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr"
+NANO = "nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"
 
 
 def test_nano_es_un_pago_y_no_un_texto():
